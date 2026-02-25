@@ -8,7 +8,7 @@ import { checkSubscribeRateLimit, getClientIp } from "@/lib/rate-limit";
 
 const schema = z.object({
   email: z.string().email(),
-  authorId: z.string().uuid(),
+  authorId: z.string().uuid().optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -27,7 +27,17 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid input." }, { status: 400 });
   }
 
-  const { email, authorId } = result.data;
+  const { email } = result.data;
+  let { authorId } = result.data;
+
+  // Auto-resolve authorId if not provided
+  if (!authorId) {
+    const firstAuthor = await prisma.author.findFirst();
+    if (!firstAuthor) {
+      return NextResponse.json({ error: "No authors found." }, { status: 404 });
+    }
+    authorId = firstAuthor.id;
+  }
 
   const author = await prisma.author.findUnique({ where: { id: authorId } });
   if (!author) {

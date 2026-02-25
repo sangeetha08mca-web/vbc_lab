@@ -6,7 +6,7 @@ import Input from "@/components/ui/Input";
 import { Sparkles, X } from "lucide-react";
 
 interface SubscribeButtonProps {
-  authorId: string;
+  authorId?: string;
   className?: string;
 }
 

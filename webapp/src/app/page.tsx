@@ -18,25 +18,14 @@ async function getPublishedPosts() {
   }
 }
 
-async function getFirstAuthorId(): Promise<string | null> {
-  try {
-    const author = await prisma.author.findFirst();
-    return author?.id ?? null;
-  } catch {
-    return null;
-  }
-}
-
 export default async function HomePage() {
-  const [posts, authorId] = await Promise.all([
-    getPublishedPosts(),
-    getFirstAuthorId(),
-  ]);
+  const posts = await getPublishedPosts();
 
   return (
     <>
       <Navbar />
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-12">
+        {/* Hero */}
         <section className="mb-12 text-center">
           <h1 className="text-4xl sm:text-5xl font-bold text-slate-100 mb-4 leading-tight">
             Women&apos;s{" "}
@@ -48,44 +37,54 @@ export default async function HomePage() {
           </p>
         </section>
 
-        {authorId && (
-          <div className="mb-8">
-            <NewsletterSignup authorId={authorId} variant="banner" />
-          </div>
-        )}
+        {/* Free Newsletter Signup - always visible */}
+        <div className="mb-8">
+          <NewsletterSignup variant="banner" />
+        </div>
 
-        {authorId && (
-          <div className="mb-12 flex justify-center">
-            <SubscribeButton authorId={authorId} />
+        {/* Premium Subscription - always visible */}
+        <div className="mb-12 rounded-xl border border-amber-700/40 bg-amber-950/20 p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div>
+            <h2 className="text-lg font-bold text-amber-300 mb-1">🔒 Premium Access</h2>
+            <p className="text-slate-400 text-sm max-w-md">
+              Unlock exclusive in-depth articles, research breakdowns, and expert Q&amp;As.
+              Support independent women&apos;s health journalism.
+            </p>
           </div>
-        )}
+          <SubscribeButton />
+        </div>
 
-        {posts.length === 0 ? (
-          <div className="text-center py-20 text-slate-500">
-            <p className="text-xl">No posts yet. Check back soon!</p>
-          </div>
-        ) : (
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {posts.map((post) => (
-              <PostCard
-                key={post.slug}
-                post={{
-                  slug: post.slug,
-                  frontmatter: {
-                    title: post.title,
-                    excerpt: post.excerpt ?? "",
-                    publishedAt: post.publishedAt?.toISOString() ?? post.createdAt.toISOString(),
-                    coverImage: post.coverImage ?? undefined,
-                    isPaid: post.is_paid,
-                    author: post.author.name,
-                  },
-                  content: "",
-                  readingTime: Math.ceil(post.content_markdown.split(/\s+/).length / 200),
-                }}
-              />
-            ))}
-          </div>
-        )}
+        {/* Blog Posts */}
+        <section>
+          <h2 className="text-2xl font-bold text-slate-100 mb-6">Latest Posts</h2>
+          {posts.length === 0 ? (
+            <div className="text-center py-20 text-slate-500 border border-slate-800 rounded-xl">
+              <p className="text-xl mb-2">No posts yet.</p>
+              <p className="text-sm">Sign in as an author to publish your first post.</p>
+            </div>
+          ) : (
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {posts.map((post) => (
+                <PostCard
+                  key={post.slug}
+                  post={{
+                    slug: post.slug,
+                    frontmatter: {
+                      title: post.title,
+                      excerpt: post.excerpt ?? "",
+                      publishedAt: post.publishedAt?.toISOString() ?? post.createdAt.toISOString(),
+                      coverImage: post.coverImage ?? undefined,
+                      isPaid: post.is_paid,
+                      author: post.author.name,
+                    },
+                    content: "",
+                    readingTime: Math.ceil(post.content_markdown.split(/\s+/).length / 200),
+                  }}
+                />
+              ))}
+            </div>
+          )}
+        </section>
       </main>
     </>
   );

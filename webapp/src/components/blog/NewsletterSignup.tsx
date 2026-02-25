@@ -9,7 +9,7 @@ import { Mail } from "lucide-react";
 const emailSchema = z.string().email("Please enter a valid email address.");
 
 interface NewsletterSignupProps {
-  authorId: string;
+  authorId?: string;
   variant?: "banner" | "inline";
 }
 
