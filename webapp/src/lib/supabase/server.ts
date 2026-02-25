@@ -4,8 +4,8 @@ import { cookies } from "next/headers";
 export function createClient() {
   const cookieStore = cookies();
   return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "",
     {
       cookies: {
         getAll() {
@@ -17,7 +17,7 @@ export function createClient() {
               cookieStore.set(name, value, options)
             );
           } catch {
-            // Server component — cookies can only be set in middleware or route handlers
+            // Ignore: can only set cookies in middleware or route handlers, not Server Components
           }
         },
       },

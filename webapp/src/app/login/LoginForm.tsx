@@ -1,36 +1,63 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Button from "@/components/ui/Button";
-import { Github } from "lucide-react";
+import { Github, AlertCircle } from "lucide-react";
 
 export default function LoginForm() {
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const searchParams = useSearchParams();
   const supabase = createClient();
+
+  useEffect(() => {
+    const errParam = searchParams.get("error");
+    const msgParam = searchParams.get("msg");
+    if (errParam) {
+      setError(msgParam ? decodeURIComponent(msgParam) : "Authentication failed. Please try again.");
+    }
+  }, [searchParams]);
 
   async function signInWithGitHub() {
     setLoading(true);
-    await supabase.auth.signInWithOAuth({
+    setError(null);
+    const { error } = await supabase.auth.signInWithOAuth({
       provider: "github",
       options: {
         redirectTo: `${window.location.origin}/api/auth/callback`,
       },
     });
+    if (error) {
+      setError(error.message);
+      setLoading(false);
+    }
   }
 
   async function signInWithGoogle() {
     setLoading(true);
-    await supabase.auth.signInWithOAuth({
+    setError(null);
+    const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
         redirectTo: `${window.location.origin}/api/auth/callback`,
       },
     });
+    if (error) {
+      setError(error.message);
+      setLoading(false);
+    }
   }
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-xl p-8 space-y-4">
+      {error && (
+        <div className="flex items-start gap-2 bg-red-950/50 border border-red-800 rounded-lg p-3 text-sm text-red-300">
+          <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
       <Button
         onClick={signInWithGitHub}
         loading={loading}
