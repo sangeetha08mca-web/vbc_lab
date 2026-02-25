@@ -1,0 +1,36 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 15 15 15;
+    --foreground: 226 232 240;
+  }
+
+  body {
+    @apply bg-[#0f0f0f] text-slate-200 antialiased;
+  }
+
+  * {
+    @apply box-border;
+  }
+}
+
+@layer components {
+  .prose-blog {
+    @apply prose prose-invert prose-pink max-w-none;
+  }
+}
+
+@layer utilities {
+  .gradient-brand {
+    background: linear-gradient(135deg, #831843, #4a044e);
+  }
+}
+
+/* Highlight.js dark theme override */
+.hljs {
+  background: #1e1e2e !important;
+  border-radius: 8px;
+}

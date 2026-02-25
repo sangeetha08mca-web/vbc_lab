@@ -1,0 +1,81 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PostStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum SubscriberStatus {
+  ACTIVE
+  UNSUBSCRIBED
+}
+
+model Author {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  avatarUrl String?
+  bio       String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  posts       Post[]
+  subscribers Subscriber[]
+}
+
+model Post {
+  id               String     @id @default(uuid())
+  slug             String     @unique
+  title            String
+  excerpt          String?
+  content_markdown String
+  coverImage       String?
+  author_id        String
+  is_paid          Boolean    @default(false)
+  status           PostStatus @default(DRAFT)
+  emailSentAt      DateTime?
+  publishedAt      DateTime?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  author  Author   @relation(fields: [author_id], references: [id])
+  ratings Rating[]
+}
+
+model Subscriber {
+  id        String           @id @default(uuid())
+  authorId  String
+  email     String
+  status    SubscriberStatus @default(ACTIVE)
+  stripeCustomerId       String?
+  stripeSubscriptionId   String?
+  stripePriceId          String?
+  stripeCurrentPeriodEnd DateTime?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  author Author @relation(fields: [authorId], references: [id])
+
+  @@unique([authorId, email])
+}
+
+model Rating {
+  id        String   @id @default(uuid())
+  postId    String
+  email     String
+  score     Int
+  comment   String?
+  createdAt DateTime @default(now())
+
+  post Post @relation(fields: [postId], references: [id])
+
+  @@unique([postId, email])
+}

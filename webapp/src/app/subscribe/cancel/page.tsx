@@ -1,0 +1,19 @@
+import Link from "next/link";
+import { XCircle } from "lucide-react";
+
+export default function SubscribeCancelPage() {
+  return (
+    <div className="min-h-screen flex items-center justify-center px-4 bg-[#0f0f0f]">
+      <div className="max-w-md w-full text-center">
+        <XCircle className="w-16 h-16 text-slate-500 mx-auto mb-4" />
+        <h1 className="text-2xl font-bold text-slate-100 mb-2">Subscription Cancelled</h1>
+        <p className="text-slate-400 mb-6">
+          No charges were made. You can subscribe anytime.
+        </p>
+        <Link href="/" className="text-brand-400 hover:text-brand-300 transition font-medium">
+          ← Back to Blog
+        </Link>
+      </div>
+    </div>
+  );
+}
