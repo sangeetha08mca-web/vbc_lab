@@ -5,7 +5,7 @@ import SubscribeButton from "@/components/blog/SubscribeButton";
 import Navbar from "@/components/layout/Navbar";
 import { prisma } from "@/lib/prisma";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 async function getFirstAuthorId(): Promise<string | null> {
   try {
