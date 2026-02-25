@@ -35,8 +35,9 @@ export default function NewsletterSignup({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, authorId }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Subscription failed.");
+      const text = await res.text();
+      const data = text ? JSON.parse(text) : {};
+      if (!res.ok) throw new Error(data.error ?? `Server error (${res.status}). Please try again.`);
       setStatus("success");
       setMessage("You're subscribed! Check your inbox.");
       setEmail("");

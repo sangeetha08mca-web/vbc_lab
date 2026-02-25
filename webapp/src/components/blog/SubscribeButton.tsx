@@ -29,8 +29,9 @@ export default function SubscribeButton({ authorId, className }: SubscribeButton
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, authorId }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Failed to start checkout.");
+      const text = await res.text();
+      const data = text ? JSON.parse(text) : {};
+      if (!res.ok) throw new Error(data.error ?? `Server error (${res.status}). Please try again.`);
       window.location.href = data.url;
     } catch (err: any) {
       setError(err.message);
