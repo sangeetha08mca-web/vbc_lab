@@ -3,7 +3,7 @@ export const dynamic = "force-dynamic";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
 import Image from "next/image";
-import { getAllPosts, getPostBySlug, markdownToHtml } from "@/lib/markdown";
+import { markdownToHtml } from "@/lib/markdown";
 import { formatDate } from "@/lib/utils";
 import NewsletterSignup from "@/components/blog/NewsletterSignup";
 import RatingWidget from "@/components/blog/RatingWidget";
@@ -16,62 +16,49 @@ interface PageProps {
   params: { slug: string };
 }
 
-export async function generateStaticParams() {
-  const posts = getAllPosts();
-  return posts.map((p) => ({ slug: p.slug }));
+async function getPost(slug: string) {
+  try {
+    return await prisma.post.findUnique({
+      where: { slug },
+      include: { author: true },
+    });
+  } catch {
+    return null;
+  }
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const post = getPostBySlug(params.slug);
+  const post = await getPost(params.slug);
   if (!post) return { title: "Post Not Found" };
   return {
-    title: post.frontmatter.title,
-    description: post.frontmatter.excerpt,
+    title: post.title,
+    description: post.excerpt ?? undefined,
     openGraph: {
-      images: post.frontmatter.coverImage ? [post.frontmatter.coverImage] : [],
+      images: post.coverImage ? [post.coverImage] : [],
     },
   };
 }
 
-async function getPostFromDb(slug: string) {
-  try {
-    return await prisma.post.findUnique({ where: { slug } });
-  } catch {
-    return null;
-  }
-}
-
-async function getFirstAuthor() {
-  try {
-    return await prisma.author.findFirst();
-  } catch {
-    return null;
-  }
-}
-
 export default async function BlogPostPage({ params }: PageProps) {
-  const post = getPostBySlug(params.slug);
-  if (!post) notFound();
+  const post = await getPost(params.slug);
 
-  const htmlContent = await markdownToHtml(post.content);
-  const dbPost = await getPostFromDb(params.slug);
-  const author = await getFirstAuthor();
-  const authorId = author?.id ?? null;
+  if (!post || post.status !== "PUBLISHED") notFound();
 
-  const isPaidPost = post.frontmatter.isPaid || dbPost?.is_paid;
+  const htmlContent = await markdownToHtml(post.content_markdown);
+  const readingTime = Math.ceil(post.content_markdown.split(/\s+/).length / 200);
 
   let avgRating = null;
   try {
-    if (dbPost) {
-      avgRating = await prisma.rating.aggregate({
-        where: { postId: dbPost.id },
-        _avg: { score: true },
-        _count: { score: true },
-      });
-    }
+    avgRating = await prisma.rating.aggregate({
+      where: { postId: post.id },
+      _avg: { score: true },
+      _count: { score: true },
+    });
   } catch {
     avgRating = null;
   }
+
+  const publishedAt = post.publishedAt?.toISOString() ?? post.createdAt.toISOString();
 
   return (
     <>
@@ -80,31 +67,26 @@ export default async function BlogPostPage({ params }: PageProps) {
         <article>
           <header className="mb-8">
             <div className="flex flex-wrap gap-2 mb-4">
-              {post.frontmatter.tags?.map((tag) => (
-                <span
-                  key={tag}
-                  className="text-xs font-medium px-2.5 py-1 rounded-full bg-brand-900/60 text-brand-300 border border-brand-800"
-                >
-                  {tag}
-                </span>
-              ))}
-              {isPaidPost && (
+              {post.is_paid && (
                 <span className="flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full bg-amber-900/60 text-amber-300 border border-amber-800">
                   <Lock className="w-3 h-3" /> Premium
                 </span>
               )}
             </div>
             <h1 className="text-3xl sm:text-4xl font-bold text-slate-100 mb-4 leading-tight">
-              {post.frontmatter.title}
+              {post.title}
             </h1>
             <div className="flex items-center gap-4 text-sm text-slate-400">
+              {post.author && (
+                <span className="text-slate-300 font-medium">{post.author.name}</span>
+              )}
               <span className="flex items-center gap-1.5">
                 <Calendar className="w-4 h-4" />
-                {formatDate(post.frontmatter.publishedAt)}
+                {formatDate(publishedAt)}
               </span>
               <span className="flex items-center gap-1.5">
                 <Clock className="w-4 h-4" />
-                {post.readingTime} min read
+                {readingTime} min read
               </span>
               {avgRating && avgRating._count.score > 0 && (
                 <span className="text-amber-400">
@@ -114,11 +96,11 @@ export default async function BlogPostPage({ params }: PageProps) {
             </div>
           </header>
 
-          {post.frontmatter.coverImage && (
+          {post.coverImage && (
             <div className="relative w-full h-72 sm:h-96 rounded-xl overflow-hidden mb-8">
               <Image
-                src={post.frontmatter.coverImage}
-                alt={post.frontmatter.title}
+                src={post.coverImage}
+                alt={post.title}
                 fill
                 className="object-cover"
                 priority
@@ -126,11 +108,11 @@ export default async function BlogPostPage({ params }: PageProps) {
             </div>
           )}
 
-          {isPaidPost && authorId && dbPost ? (
+          {post.is_paid && post.author_id ? (
             <PaidContentGateWrapper
-              authorId={authorId}
-              postId={dbPost.id}
-              excerpt={post.frontmatter.excerpt}
+              authorId={post.author_id}
+              postId={post.id}
+              excerpt={post.excerpt ?? undefined}
               htmlContent={htmlContent}
             />
           ) : (
@@ -143,18 +125,12 @@ export default async function BlogPostPage({ params }: PageProps) {
 
         <hr className="border-slate-800 my-10" />
 
-        {dbPost && (
-          <div className="mb-8">
-            <RatingWidget postId={dbPost.id} />
-          </div>
-        )}
+        <div className="mb-8">
+          <RatingWidget postId={post.id} />
+        </div>
 
-        {authorId && (
-          <NewsletterSignup authorId={authorId} variant="inline" />
-        )}
+        <NewsletterSignup authorId={post.author_id} variant="inline" />
       </main>
     </>
   );
 }
-
-

@@ -1,11 +1,22 @@
-import { getAllPosts } from "@/lib/markdown";
+export const dynamic = "force-dynamic";
+
+import Navbar from "@/components/layout/Navbar";
 import PostCard from "@/components/blog/PostCard";
 import NewsletterSignup from "@/components/blog/NewsletterSignup";
 import SubscribeButton from "@/components/blog/SubscribeButton";
-import Navbar from "@/components/layout/Navbar";
 import { prisma } from "@/lib/prisma";
 
-export const dynamic = "force-dynamic";
+async function getPublishedPosts() {
+  try {
+    return await prisma.post.findMany({
+      where: { status: "PUBLISHED" },
+      include: { author: { select: { name: true, avatarUrl: true } } },
+      orderBy: { publishedAt: "desc" },
+    });
+  } catch {
+    return [];
+  }
+}
 
 async function getFirstAuthorId(): Promise<string | null> {
   try {
@@ -17,8 +28,10 @@ async function getFirstAuthorId(): Promise<string | null> {
 }
 
 export default async function HomePage() {
-  const posts = getAllPosts();
-  const authorId = await getFirstAuthorId();
+  const [posts, authorId] = await Promise.all([
+    getPublishedPosts(),
+    getFirstAuthorId(),
+  ]);
 
   return (
     <>
@@ -54,7 +67,22 @@ export default async function HomePage() {
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {posts.map((post) => (
-              <PostCard key={post.slug} post={post} />
+              <PostCard
+                key={post.slug}
+                post={{
+                  slug: post.slug,
+                  frontmatter: {
+                    title: post.title,
+                    excerpt: post.excerpt ?? "",
+                    publishedAt: post.publishedAt?.toISOString() ?? post.createdAt.toISOString(),
+                    coverImage: post.coverImage ?? undefined,
+                    isPaid: post.is_paid,
+                    author: post.author.name,
+                  },
+                  content: "",
+                  readingTime: Math.ceil(post.content_markdown.split(/\s+/).length / 200),
+                }}
+              />
             ))}
           </div>
         )}

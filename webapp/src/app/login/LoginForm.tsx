@@ -20,28 +20,15 @@ export default function LoginForm() {
     }
   }, [searchParams]);
 
-  async function signInWithGitHub() {
+  async function signInWithProvider(provider: "github" | "google") {
+    if (loading) return;
     setLoading(true);
     setError(null);
     const { error } = await supabase.auth.signInWithOAuth({
-      provider: "github",
+      provider,
       options: {
         redirectTo: `${window.location.origin}/api/auth/callback`,
-      },
-    });
-    if (error) {
-      setError(error.message);
-      setLoading(false);
-    }
-  }
-
-  async function signInWithGoogle() {
-    setLoading(true);
-    setError(null);
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: `${window.location.origin}/api/auth/callback`,
+        skipBrowserRedirect: false,
       },
     });
     if (error) {
@@ -59,8 +46,9 @@ export default function LoginForm() {
         </div>
       )}
       <Button
-        onClick={signInWithGitHub}
+        onClick={() => signInWithProvider("github")}
         loading={loading}
+        disabled={loading}
         variant="secondary"
         size="lg"
         className="w-full gap-3"
@@ -69,8 +57,9 @@ export default function LoginForm() {
         Continue with GitHub
       </Button>
       <Button
-        onClick={signInWithGoogle}
+        onClick={() => signInWithProvider("google")}
         loading={loading}
+        disabled={loading}
         variant="secondary"
         size="lg"
         className="w-full gap-3"
