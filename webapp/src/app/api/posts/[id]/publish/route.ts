@@ -48,7 +48,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     where: { authorId: author.id, status: "ACTIVE" },
   });
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? request.nextUrl.origin;
   const postUrl = `${appUrl}/blog/${post.slug}`;
   const postHtml = await markdownToHtml(post.content_markdown);
 

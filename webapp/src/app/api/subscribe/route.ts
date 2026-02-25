@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
     await prisma.subscriber.create({ data: { authorId, email } });
   }
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? request.nextUrl.origin;
   const unsubscribeUrl = `${appUrl}/unsubscribe?email=${encodeURIComponent(email)}&authorId=${authorId}`;
 
   await resend.emails.send({

@@ -1,12 +1,12 @@
 export const dynamic = "force-dynamic";
 
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
-export async function POST() {
+export async function POST(request: NextRequest) {
   const supabase = createClient();
   await supabase.auth.signOut();
   return NextResponse.redirect(
-    new URL("/", process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000")
+    new URL("/", process.env.NEXT_PUBLIC_APP_URL ?? request.nextUrl.origin)
   );
 }

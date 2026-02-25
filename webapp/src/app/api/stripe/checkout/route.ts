@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
   const author = await prisma.author.findUnique({ where: { id: authorId } });
   if (!author) return NextResponse.json({ error: "Author not found." }, { status: 404 });
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? request.nextUrl.origin;
 
   if (!process.env.STRIPE_PRICE_ID || process.env.STRIPE_PRICE_ID === "price_your_price_id") {
     return NextResponse.json(
